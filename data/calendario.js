@@ -18,12 +18,14 @@ const dow = d => (d.getDay()+6)%7;
 const fmtH = m => { const h=Math.floor(m/60), r=Math.round(m%60); return h? (r? `${h} h ${r} min` : `${h} h`) : `${r} min`; };
 const fmtDay = d => d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"short"});
 const todayIso = () => iso(new Date());
+const INICIO_MIN = "2026-12-13";
+const startIso = () => { const t=todayIso(); return t<INICIO_MIN?INICIO_MIN:t; };
 
 function plan(){
   if(!Store.data.plan){
-    Store.data.plan = { start: todayIso(), exam: "2027-05-15", hours:[3,3,3,3,3,5,4], done:{}, t:Date.now() };
+    Store.data.plan = { start: startIso(), exam: "2027-05-15", hours:[3,3,3,3,3,5,4], done:{}, t:Date.now() };
   }
-  const p=Store.data.plan; p.done=p.done||{}; if(!Array.isArray(p.hours)||p.hours.length!==7) p.hours=[3,3,3,3,3,5,4];
+  const p=Store.data.plan; p.done=p.done||{}; if(p.start<INICIO_MIN && !Object.keys(p.done).length){ p.start=INICIO_MIN; } if(!Array.isArray(p.hours)||p.hours.length!==7) p.hours=[3,3,3,3,3,5,4];
   return p;
 }
 
@@ -217,7 +219,7 @@ $("#center").addEventListener("click",e=>{
   if(b=g("cal-view")){ view=b.dataset.calView; weekOff=0; return render(); }
   if(b=g("cal-wk")){ weekOff+=+b.dataset.calWk; return render(); }
   if(e.target.id==="calSave"){ readForm(); Store.save(); return render(); }
-  if(e.target.id==="calReplan"){ readForm(); const p=plan(); p.start=todayIso(); p.t=Date.now(); Store.save(); return render(); }
+  if(e.target.id==="calReplan"){ readForm(); const p=plan(); p.start=startIso(); p.t=Date.now(); Store.save(); return render(); }
   if(e.target.id==="calPrint"){ readForm(); view="todo"; render(); setTimeout(()=>window.print(),100); return; }
   if(b=g("cal-art")){ const [l,a]=b.dataset.calArt.split("|"); return openArt(l,a,{tab:true}); }
   if(b=g("cal-pr")){ const [l,a]=b.dataset.calPr.split("|"); openArt(l,a); $("#fbank").value="all"; $("#fart").checked=true; $("#fstat").value="all"; $("#ftopic").value="all"; $("#fexam").value="all"; buildQueue(); return showTab("q"); }

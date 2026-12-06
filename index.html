@@ -202,7 +202,7 @@ mark{background:#ffe066;color:#000;border-radius:2px}
   <select id="cat" title="Categoría que preparas: cambia los temas, el examen tipo y el calendario" style="max-width:250px;font:inherit;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit"><option value="T">Técnico/a Esp. Documentación Sanitaria</option><option value="M">Médico/a Admisión y Doc. Clínica (provisional)</option></select>
   <button class="iconbtn hdr" id="bRank" title="Artículos más preguntados, con notas para memorizar">🏆 Ranking</button>
   <button class="iconbtn hdr" id="bSim" title="Preguntas nuevas redactadas por Claude sobre todos los temas, con su porqué">🔥 Simulacro (<span id="nSim"></span>)</button>
-  <button class="iconbtn hdr" id="bReal" title="Preguntas de los exámenes oficiales: Conselleria de Sanidad 2022 y SAS (Andalucía) 2021, 2024 y 2025, con plantilla definitiva">📝 Exámenes reales (<span id="nReal"></span>)</button>
+  <button class="iconbtn hdr" id="bReal" title="Preguntas de exámenes oficiales con su plantilla: Conselleria de Sanidad, SAS y otros servicios de salud de España">📝 Exámenes reales (<span id="nReal"></span>)</button>
   <button class="iconbtn hdr" id="bExam" title="Como el de la Conselleria: 60 preguntas (4 generales, 4 de normativa sanitaria y 52 específicas), 75 minutos, cada fallo resta 1/3">⏱ Examen tipo GVA</button>
   <button class="iconbtn hdr" id="bOfi" title="Hacer un examen oficial completo, en su orden, con tiempo">📄 Exámenes oficiales</button>
   <button class="iconbtn hdr" id="bPil" title="Píldoras de repaso: lo que llevas peor según tus respuestas">💊 Píldoras (<span id="nPil">0</span>)</button>
@@ -250,7 +250,7 @@ mark{background:#ffe066;color:#000;border-radius:2px}
     <div class="colhead">
       <h2>Preguntas de examen</h2>
       <div class="filters">
-        <select id="fbank" class="full" title="Banco de preguntas"><option value="real">Exámenes reales (todos)</option><option value="gva">Examen oficial Conselleria de Sanidad (2022)</option><option value="sas">Exámenes oficiales SAS Andalucía (2021, 2024, 2025)</option><option value="sim">Simulacro Sanidad GVA (Claude)</option><option value="all">Todos los bancos</option></select>
+        <select id="fbank" class="full" title="Banco de preguntas"><option value="real">Exámenes reales (todos)</option><option value="gva">Examen oficial Conselleria de Sanidad (2022)</option><option value="sas">Exámenes oficiales SAS Andalucía (2021, 2024, 2025)</option><option value="ccaa">Exámenes oficiales de otras comunidades</option><option value="sim">Simulacro Sanidad GVA (Claude)</option><option value="all">Todos los bancos</option></select>
         <select id="ftopic" class="full" title="Ley o tema"></select>
         <select id="fexam" class="full" title="Examen"></select>
         <select id="fsrc" title="Fuente de la respuesta">
@@ -293,7 +293,7 @@ const fdate = f => f ? f.slice(6,8)+"/"+f.slice(4,6)+"/"+f.slice(0,4) : "";
 
 /* ---------- bancos ---------- */
 function inBank(q,bk){ if(bk==="all") return true; if(bk==="real") return !!q.real; return q.b===bk; }
-const BANKNAME = {gva:"Examen oficial de la Conselleria de Sanidad (TEDS, 02/10/2022)", sas:"Examen oficial del SAS (Técnico/a Especialista en Documentación Sanitaria)", sim:"Simulacro Sanidad GVA"};
+const BANKNAME = {gva:"Examen oficial de la Conselleria de Sanidad (TEDS, 02/10/2022)", sas:"Examen oficial del SAS (Técnico/a Especialista en Documentación Sanitaria)", ccaa:"Examen oficial de otro servicio de salud", sim:"Simulacro Sanidad GVA"};
 
 /* ---------- índices de datos ---------- */
 const ART = {};
@@ -603,7 +603,7 @@ function showRanking(){
     <td class="num">${r.ex||"—"}</td>
     <td class="num"><button class="btn" data-go="${r.law}|${esc(r.art)}">Ir al artículo</button><br><button class="btn" style="margin-top:4px" data-pr="${r.law}|${esc(r.art)}">Practicar</button></td></tr>`).join("");
   $("#center").innerHTML=`<div class="rank"><h3>🏆 Lo más preguntado · ${CAT==="M"?"Médico/a de Admisión y Documentación Clínica":"Técnico/a Especialista en Documentación Sanitaria"}</h3>
-    <p class="stats">Ranking de ${RK.length} artículos de ley y apartados de apuntes. Sale de las <b>${QS.filter(q=>q.real).length} preguntas de exámenes oficiales</b> (Conselleria de Sanidad 2022 y SAS 2021, 2024 y 2025), que pesan el triple, y del simulacro. <b>A</b> = máxima, <b>B</b> = alta, <b>C</b> = media. Los de prioridad A llevan «lo que hay que clavar» y una nota mnemotécnica; 🆕 avisa si la norma ha cambiado.${CAT==="M"?" <b>Médico/a:</b> el temario es provisional (no hay convocatoria publicada); se usan las preguntas oficiales que encajan en sus temas.":""}</p>
+    <p class="stats">Ranking de ${RK.length} artículos de ley y apartados de apuntes. Sale de las <b>${QS.filter(q=>q.real).length} preguntas de exámenes oficiales</b> (Conselleria de Sanidad, SAS y otros servicios de salud), que pesan el triple, y del simulacro. <b>A</b> = máxima, <b>B</b> = alta, <b>C</b> = media. Los de prioridad A llevan «lo que hay que clavar» y una nota mnemotécnica; 🆕 avisa si la norma ha cambiado.${CAT==="M"?" <b>Médico/a:</b> el temario es provisional (no hay convocatoria publicada); se usan las preguntas oficiales que encajan en sus temas.":""}</p>
     <table><thead><tr><th>#</th><th>Norma</th><th>Artículo y qué clavar</th><th>Preguntas</th><th>Exámenes</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   $("#center").scrollTop=0; showTab("art");
 }
@@ -678,7 +678,7 @@ function showOficiales(){
   clearInterval(EX.tick); EX.qs=null;
   const exs=[...new Set(QS.filter(q=>q.real).map(q=>q.ex))];
   $("#center").innerHTML=`<div class="rank exam"><h3>📄 Exámenes oficiales completos</h3>
-  <p class="stats">Haz un examen oficial entero, en su orden y con tiempo (1 minuto y 15 segundos por pregunta, como en la Conselleria). Se corrige con la fórmula de la GVA (aciertos − errores/3) y se da también la nota equivalente sobre 150. De los exámenes del SAS se han quitado las preguntas de normativa andaluza, que no entran en la GVA.</p>
+  <p class="stats">Haz un examen oficial entero, en su orden y con tiempo (1 minuto y 15 segundos por pregunta, como en la Conselleria). Se corrige con la fórmula de la GVA (aciertos − errores/3) y se da también la nota equivalente sobre 150. De los exámenes de otras comunidades se han quitado las preguntas de su normativa propia, que no entran en la GVA.</p>
   <table><thead><tr><th>Examen</th><th>Preguntas</th><th>Tiempo</th><th></th></tr></thead><tbody>${exs.map(ex=>{ const n=QS.filter(q=>q.real&&q.ex===ex).length; return `<tr><td>${esc(ex)}</td><td class="num">${n}</td><td class="num">${Math.round(n*1.25)} min</td><td><button class="btn primary" data-exo="${esc(ex)}">Empezar</button></td></tr>`; }).join("")}</tbody></table></div>`;
   $("#center").scrollTop=0; showTab("art");
 }
