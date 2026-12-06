@@ -253,7 +253,7 @@ mark{background:#ffe066;color:#000;border-radius:2px}
   <button class="iconbtn" id="bImport" title="Cargar un archivo de progreso exportado antes; se fusiona con el actual">⬆ Importar progreso</button>
   <input type="file" id="fImport" accept=".json,application/json" hidden>
   <span class="save" id="save"><span class="dot" id="savedot"></span><span id="savetxt">Cargando…</span></span>
-  <button class="iconbtn" id="theme" title="Cambiar tema claro/oscuro">◐</button>
+  <button class="iconbtn hdr" id="theme" title="Cambiar entre modo claro y modo oscuro">🌙 Modo oscuro</button>
 </header>
 <div class="tabs" id="tabs">
   <button data-c="idx">Índice</button><button data-c="art" class="on">Artículo</button><button data-c="q">Preguntas</button>
@@ -839,6 +839,10 @@ function showTab(c){ document.querySelectorAll(".col").forEach(x=>x.classList.to
 $("#tabs").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) showTab(b.dataset.c); });
 $("#theme").addEventListener("click",()=>{ const r=document.documentElement; const dark=r.dataset.theme? r.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme=dark?"light":"dark"; try{localStorage.setItem("sanidad-tema",r.dataset.theme);}catch(e){} });
 try{ const t=localStorage.getItem("sanidad-tema"); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+function themeLabel(){ const r=document.documentElement; const dark=r.dataset.theme? r.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  $("#theme").textContent=dark?"☀️ Modo claro":"🌙 Modo oscuro"; $("#theme").title=dark?"Pasar a modo claro (mejor con mucha luz)":"Pasar a modo oscuro (mejor de noche o con poca luz)"; }
+$("#theme").addEventListener("click",themeLabel); themeLabel();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",themeLabel);
 
 /* ---------- arranque ---------- */
 (async function(){
