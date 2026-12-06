@@ -671,20 +671,33 @@ $("#bCal").addEventListener("click",()=>window.showCalendar&&window.showCalendar
 /* modo responder / modo estudio */
 (function(){
   const M=document.querySelector("main"), B=$("#bSwap");
+  function label(){
+    const sw=M.classList.contains("swap"), md=M.classList.contains("mod"), act=sw&&!md;
+    B.setAttribute("aria-pressed",act?"true":"false");
+    B.textContent=act?"📖 Modo estudio":sw?"🎯 Volver a responder":"🎯 Modo responder";
+    B.title=act?"Volver a poner el texto de la ley en el centro y las preguntas a la derecha (tecla M)":sw?"Cerrar este módulo y volver a las preguntas en el centro (tecla M)":"Poner las preguntas en el centro, en grande, y el texto de la ley a la derecha (tecla M)";
+  }
   function set(sw,save){
-    M.classList.toggle("swap",sw); B.setAttribute("aria-pressed",sw?"true":"false");
-    B.textContent=sw?"📖 Modo estudio":"🎯 Modo responder";
-    B.title=sw?"Volver a poner el texto de la ley en el centro y las preguntas a la derecha (tecla M)":"Poner las preguntas en el centro, en grande, y el texto de la ley a la derecha (tecla M)";
+    M.classList.toggle("swap",sw); label();
     if(save){ try{ localStorage.setItem("sanidad-modo",sw?"responder":"estudio"); }catch(e){} }
   }
   // los módulos anchos (ranking, examen, calendario…) siempre van en el centro
-  const mod=()=>{ const f=$("#center").firstElementChild; M.classList.toggle("mod",!!f&&f.classList.contains("rank")); };
+  const mod=()=>{ const f=$("#center").firstElementChild; M.classList.toggle("mod",!!f&&f.classList.contains("rank")); label(); };
   new MutationObserver(mod).observe($("#center"),{childList:true}); mod();
-  B.addEventListener("click",()=>set(!M.classList.contains("swap"),true));
+  // al pasar a «Modo responder» con un módulo abierto en el centro (calendario, ranking…), se vuelve al texto del tema
+  function toggle(){
+    const sw=M.classList.contains("swap"), md=M.classList.contains("mod");
+    const on=!sw||md; set(on,true);
+    if(on&&md){
+      let id=S.art; if(!id||!artOf(S.law,id)){ const f=ART[S.law].find(a=>!a.h&&a.tm)||ART[S.law].find(a=>!a.h); id=f&&f.id; }
+      if(id) openArt(S.law,id);
+    }
+  }
+  B.addEventListener("click",toggle);
   document.addEventListener("keydown",e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||e.key.toLowerCase()!=="m") return;
     if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)||$("#center .exam")) return;
-    set(!M.classList.contains("swap"),true);
+    toggle();
   });
   let v=null; try{ v=localStorage.getItem("sanidad-modo"); }catch(e){}
   set(v==="responder",false);
