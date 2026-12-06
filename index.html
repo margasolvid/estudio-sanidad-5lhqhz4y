@@ -202,7 +202,7 @@ mark{background:#ffe066;color:#000;border-radius:2px}
   <h1>Estudio · Sanidad GVA</h1>
   <select id="cat" title="Categoría que preparas: cambia los temas, el examen tipo y el calendario" style="max-width:250px;font:inherit;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit"><option value="T">Técnico/a Esp. Documentación Sanitaria</option><option value="M">Médico/a Admisión y Doc. Clínica (provisional)</option></select>
   <button class="iconbtn hdr" id="bRank" title="Artículos más preguntados, con notas para memorizar">🏆 Ranking</button>
-  <button class="iconbtn hdr" id="bSim" title="Preguntas nuevas redactadas por Claude sobre todos los temas, con su porqué">🔥 Simulacro (<span id="nSim"></span>)</button><button class="iconbtn hdr" id="bIA" title="Preguntas creadas por IA (Claude) por tema, con nivel de dificultad y distractores trampa">🤖 IA (<span id="nIA"></span>)</button>
+  <button class="iconbtn hdr" id="bSim" title="Preguntas nuevas redactadas por Claude sobre todos los temas, con su porqué">🔥 Simulacro (<span id="nSim"></span>)</button><button class="iconbtn hdr" id="bIA" title="Preguntas creadas por IA (Claude) por tema, con nivel de dificultad y distractores trampa">🤖 IA (<span id="nIA"></span>)</button><button class="iconbtn hdr" id="bAcad" style="display:none" title="Webs de academias con tests gratuitos para practicar (fuera de la app)">🏫 Academias</button>
   <button class="iconbtn hdr" id="bReal" title="Preguntas de exámenes oficiales con su plantilla: Conselleria de Sanidad, SAS y otros servicios de salud de España">📝 Exámenes reales (<span id="nReal"></span>)</button>
   <button class="iconbtn hdr" id="bExam" title="Como el de la Conselleria: 60 preguntas (4 generales, 4 de normativa sanitaria y 52 específicas), 75 minutos, cada fallo resta 1/3">⏱ Examen tipo GVA</button>
   <button class="iconbtn hdr" id="bOfi" title="Hacer un examen oficial completo, en su orden, con tiempo">📄 Exámenes oficiales</button>
@@ -274,6 +274,7 @@ mark{background:#ffe066;color:#000;border-radius:2px}
 <script src="data/questions.js"></script>
 <script src="data/ranking.js"></script>
 <script src="data/extra.js"></script>
+<script src="data/academias.js" onerror="window.ACADEMIAS=null"></script>
 <script>
 "use strict";
 const LAWS = window.LAWS, TEMAS = window.TEMAS||{}, TEMACAT = window.TEMACAT||{};
@@ -618,6 +619,15 @@ $("#bReal").addEventListener("click",()=>openBank("real"));
 $("#nSim").textContent=QS.filter(q=>q.b==="sim").length;
 $("#nIA").textContent=QS.filter(q=>q.b==="ia").length;
 $("#bIA").addEventListener("click",()=>openBank("ia"));
+if(window.ACADEMIAS){ $("#bAcad").style.display=""; $("#bAcad").addEventListener("click",()=>{
+  const C={T:"Técnico/a",M:"Médico/a",C:"Común"};
+  $("#center").innerHTML=`<div class="rank"><h3>🏫 Academias y webs con tests gratuitos</h3>
+  <p class="stats">Las preguntas de academias son de sus autores, así que no se copian aquí: cada ficha te lleva a su web para practicar allí. Están ordenadas de más a menos útil para Documentación Sanitaria. <b>Ojo:</b> sus respuestas no son oficiales; si una no te cuadra, fíate de la ley y de los exámenes oficiales de esta app.</p>`+
+  ACADEMIAS.map(a=>`<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0">
+    <div><b>${esc(a.n)}</b> <span class="b">${esc(C[a.cat]||"")}</span> <span class="b">${esc(a.gratis)}</span></div>
+    <div style="margin:6px 0">${esc(a.que)}</div>${a.ojo?`<div class="stats">⚠️ ${esc(a.ojo)}</div>`:""}
+    <div style="margin-top:6px"><a href="${esc(a.url)}" target="_blank" rel="noopener">Abrir la web →</a></div></div>`).join("")+`</div>`;
+  $("#center").scrollTop=0; showTab("art"); }); }
 $("#nReal").textContent=QS.filter(q=>q.real).length;
 $("#bCal").addEventListener("click",()=>window.showCalendar&&window.showCalendar());
 $("#center").addEventListener("click",e=>{
