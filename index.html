@@ -86,7 +86,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
 .b.mod{color:#7a3c00;background:#ffe2c2} :root[data-theme="dark"] .b.mod{color:#ffcf9e;background:#4a2c10}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .b.mod{color:#ffcf9e;background:#4a2c10}}
 .b.prov{color:#6a2c9c;background:#efe3fa}
-.b.ia{color:#1d4f91;background:#e3edfb}.b.ia.d3{color:#9c2c2c;background:#fbe3e3}.b.ia.d1{color:#2c6a3a;background:#e3f6e7}
+.b.ia{color:#1d4f91;background:#e3edfb}.b.nc{color:#8a5a00;background:#fff1cc}.b.ia.d3{color:#9c2c2c;background:#fbe3e3}.b.ia.d1{color:#2c6a3a;background:#e3f6e7}
 .tree .a.out{opacity:.55}
 .exam .eq{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel)}
 .exam .eq .qt{font-weight:560;margin-bottom:8px}
@@ -255,7 +255,7 @@ mark{background:#ffe066;color:#000;border-radius:2px}
         <select id="ftopic" class="full" title="Ley o tema"></select>
         <select id="fexam" class="full" title="Examen"></select>
         <select id="fsrc" title="Fuente de la respuesta">
-          <option value="all">Todas las fuentes</option><option value="oficial">Solo plantilla oficial</option><option value="claude">🤖 Hechas por IA (Claude)</option>
+          <option value="all">Todas las fuentes</option><option value="oficial">Solo plantilla oficial</option><option value="claude">🤖 Hechas por IA (Claude)</option><option value="propuesta">⚠️ Examen oficial, respuesta no confirmada</option>
         </select>
         <select id="fdif" title="Dificultad (solo preguntas IA)"><option value="all">Toda dificultad</option><option value="3">🤖 Difícil</option><option value="2">🤖 Media</option><option value="1">🤖 Fácil</option></select>
         <select id="fstat" title="Estado">
@@ -492,7 +492,7 @@ function renderQ(){
   }
   const q=S.qlist[S.qi]; const prev=Store.data.answers[q.id];
   box.innerHTML=`<div class="qcard">
-    <div class="qmeta"><span>${S.qi+1} / ${S.qlist.length}</span><span>${esc(q.ex)}${q.n&&q.n!=="?"?" · nº "+esc(q.n):""}</span><span>${esc(q.topic)}</span>${q.lvl?'<span class="b" title="Examen del turno de diversidad funcional intelectual (lectura fácil)">lectura fácil</span>':""}${q.ia?`<span class="b ia d${q.dif||2}" title="Pregunta creada por IA (Claude): no es de un examen oficial">🤖 IA · ${["","fácil","media","difícil"][q.dif||2]}</span>`:""}${q.prov?'<span class="b prov">provisional</span>':""}${prev?`<span>Último intento: ${prev.ok?"✔ acertada":"✘ fallada"}</span>`:""}</div>
+    <div class="qmeta"><span>${S.qi+1} / ${S.qlist.length}</span><span>${esc(q.ex)}${q.n&&q.n!=="?"?" · nº "+esc(q.n):""}</span><span>${esc(q.topic)}</span>${q.lvl?'<span class="b" title="Examen del turno de diversidad funcional intelectual (lectura fácil)">lectura fácil</span>':""}${q.ia?`<span class="b ia d${q.dif||2}" title="Pregunta creada por IA (Claude): no es de un examen oficial">🤖 IA · ${["","fácil","media","difícil"][q.dif||2]}</span>`:""}${q.nc?`<span class="b nc" title="Examen oficial sin plantilla publicada: la respuesta la ha propuesto la IA (Claude)">⚠️ respuesta no confirmada${q.dud?" · dudosa":""}</span>`:""}${q.prov?'<span class="b prov">provisional</span>':""}${prev?`<span>Último intento: ${prev.ok?"✔ acertada":"✘ fallada"}</span>`:""}</div>
     ${q.caso?`<details class="caso" open style="margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft)"><summary><b>Caso práctico</b></summary><div style="margin-top:6px">${esc(q.caso)}</div></details>`:""}
     <div class="qtext">${esc(q.q)}</div>
     <div id="opts">${q.o.map((o,i)=>`<button class="opt" data-l="${ABC[i]}"><span class="L">${ABC[i]})</span><span>${esc(o)}</span></button>`).join("")}</div>
@@ -505,6 +505,7 @@ function srcHTML(q){
   if(q.src==="claude") return `<b class="pr">🤖 Pregunta hecha por IA (Claude)${q.b==="sim"?" · Simulacro Sanidad GVA":""}</b> · dificultad ${["","fácil","media","difícil"][q.dif||2]}: redactada sobre la normativa vigente y el temario oficial, pensando en lo que puede caer y con distractores trampa. No es una pregunta de examen oficial.${q.prov?' <b class="du">Provisional: depende de una norma que puede cambiar antes del examen (compruébala en el DOGV).</b>':""}<div style="margin-top:6px">${esc(q.why||"")}</div>`;
   if(q.src==="oficial") return `<b class="of">Respuesta oficial</b>: plantilla definitiva publicada por el tribunal. <span class="kbd">${esc(BANKNAME[q.b]||"")}</span>`;
   if(q.src==="libro") return `<b class="pr">Material del curso</b>: solución del propio libro o test (no es un examen oficial).`;
+  if(q.nc) return `<b class="du">⚠️ Respuesta no confirmada</b>: la pregunta es de un examen oficial, pero el tribunal no ha publicado plantilla (o no la hemos encontrado). La respuesta marcada la ha propuesto la IA (Claude)${q.dud?" y <b>es dudosa</b>: compruébala con la norma o el manual de codificación":""}. <span class="kbd">${esc(q.ex)}</span>`;
   if(q.dud) return `<b class="du">Respuesta propuesta y dudosa</b>: no había plantilla oficial y el texto del escaneo no es claro. Compruébala con la ley.`;
   return `<b class="pr">Respuesta propuesta</b>: examen real sin plantilla oficial disponible; la respuesta es de Claude. <span class="kbd">${esc(BANKNAME[q.b]||"")}</span>`;
 }
