@@ -86,6 +86,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
 .b.mod{color:#7a3c00;background:#ffe2c2} :root[data-theme="dark"] .b.mod{color:#ffcf9e;background:#4a2c10}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .b.mod{color:#ffcf9e;background:#4a2c10}}
 .b.prov{color:#6a2c9c;background:#efe3fa}
+.b.ia{color:#1d4f91;background:#e3edfb}.b.ia.d3{color:#9c2c2c;background:#fbe3e3}.b.ia.d1{color:#2c6a3a;background:#e3f6e7}
 .tree .a.out{opacity:.55}
 .exam .eq{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel)}
 .exam .eq .qt{font-weight:560;margin-bottom:8px}
@@ -201,7 +202,7 @@ mark{background:#ffe066;color:#000;border-radius:2px}
   <h1>Estudio · Sanidad GVA</h1>
   <select id="cat" title="Categoría que preparas: cambia los temas, el examen tipo y el calendario" style="max-width:250px;font:inherit;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit"><option value="T">Técnico/a Esp. Documentación Sanitaria</option><option value="M">Médico/a Admisión y Doc. Clínica (provisional)</option></select>
   <button class="iconbtn hdr" id="bRank" title="Artículos más preguntados, con notas para memorizar">🏆 Ranking</button>
-  <button class="iconbtn hdr" id="bSim" title="Preguntas nuevas redactadas por Claude sobre todos los temas, con su porqué">🔥 Simulacro (<span id="nSim"></span>)</button>
+  <button class="iconbtn hdr" id="bSim" title="Preguntas nuevas redactadas por Claude sobre todos los temas, con su porqué">🔥 Simulacro (<span id="nSim"></span>)</button><button class="iconbtn hdr" id="bIA" title="Preguntas creadas por IA (Claude) por tema, con nivel de dificultad y distractores trampa">🤖 IA (<span id="nIA"></span>)</button>
   <button class="iconbtn hdr" id="bReal" title="Preguntas de exámenes oficiales con su plantilla: Conselleria de Sanidad, SAS y otros servicios de salud de España">📝 Exámenes reales (<span id="nReal"></span>)</button>
   <button class="iconbtn hdr" id="bExam" title="Como el de la Conselleria: 60 preguntas (4 generales, 4 de normativa sanitaria y 52 específicas), 75 minutos, cada fallo resta 1/3">⏱ Examen tipo GVA</button>
   <button class="iconbtn hdr" id="bOfi" title="Hacer un examen oficial completo, en su orden, con tiempo">📄 Exámenes oficiales</button>
@@ -250,12 +251,13 @@ mark{background:#ffe066;color:#000;border-radius:2px}
     <div class="colhead">
       <h2>Preguntas de examen</h2>
       <div class="filters">
-        <select id="fbank" class="full" title="Banco de preguntas"><option value="real">Exámenes reales (todos)</option><option value="gva">Examen oficial Conselleria de Sanidad (2022)</option><option value="sas">Exámenes oficiales SAS Andalucía (2021, 2024, 2025)</option><option value="ccaa">Exámenes oficiales de otras comunidades</option><option value="sim">Simulacro Sanidad GVA (Claude)</option><option value="all">Todos los bancos</option></select>
+        <select id="fbank" class="full" title="Banco de preguntas"><option value="real">Exámenes reales (todos)</option><option value="gva">Examen oficial Conselleria de Sanidad (2022)</option><option value="sas">Exámenes oficiales SAS Andalucía (2021, 2024, 2025)</option><option value="ccaa">Exámenes oficiales de otras comunidades</option><option value="sim">🤖 Simulacro Sanidad GVA (IA, Claude)</option><option value="ia">🤖 Preguntas IA por tema y «completa el dato» (Claude)</option><option value="all">Todos los bancos</option></select>
         <select id="ftopic" class="full" title="Ley o tema"></select>
         <select id="fexam" class="full" title="Examen"></select>
         <select id="fsrc" title="Fuente de la respuesta">
-          <option value="all">Todas las fuentes</option><option value="oficial">Solo plantilla oficial</option><option value="claude">Redactadas por Claude</option>
+          <option value="all">Todas las fuentes</option><option value="oficial">Solo plantilla oficial</option><option value="claude">🤖 Hechas por IA (Claude)</option>
         </select>
+        <select id="fdif" title="Dificultad (solo preguntas IA)"><option value="all">Toda dificultad</option><option value="3">🤖 Difícil</option><option value="2">🤖 Media</option><option value="1">🤖 Fácil</option></select>
         <select id="fstat" title="Estado">
           <option value="pend">Sin responder</option><option value="fail">Falladas</option><option value="all">Todas</option><option value="ok">Acertadas</option>
         </select>
@@ -293,7 +295,7 @@ const fdate = f => f ? f.slice(6,8)+"/"+f.slice(4,6)+"/"+f.slice(0,4) : "";
 
 /* ---------- bancos ---------- */
 function inBank(q,bk){ if(bk==="all") return true; if(bk==="real") return !!q.real; return q.b===bk; }
-const BANKNAME = {gva:"Examen oficial de la Conselleria de Sanidad (TEDS, 02/10/2022)", sas:"Examen oficial del SAS (Técnico/a Especialista en Documentación Sanitaria)", ccaa:"Examen oficial de otro servicio de salud", sim:"Simulacro Sanidad GVA"};
+const BANKNAME = {gva:"Examen oficial de la Conselleria de Sanidad (TEDS, 02/10/2022)", sas:"Examen oficial del SAS (Técnico/a Especialista en Documentación Sanitaria)", ccaa:"Examen oficial de otro servicio de salud", sim:"Simulacro Sanidad GVA", ia:"Preguntas IA (Claude)"};
 
 /* ---------- índices de datos ---------- */
 const ART = {};
@@ -463,14 +465,14 @@ function buildQueue(){
   const t=$("#ftopic").value,e=$("#fexam").value,s=$("#fsrc").value,st=$("#fstat").value,onlyArt=$("#fart").checked;
   const A=Store.data.answers;
   const bk=$("#fbank").value;
-  let l=QS.filter(q=>inBank(q,bk)&&(t==="all"||q.topic===t)&&(e==="all"||q.ex===e)&&(s==="all"||q.src===s)
+  let l=QS.filter(q=>inBank(q,bk)&&(t==="all"||q.topic===t)&&(e==="all"||q.ex===e)&&(s==="all"||q.src===s)&&($("#fdif").value==="all"||String(q.dif)===$("#fdif").value)
     &&(!onlyArt||(q.law===S.law&&q.art===S.art))
     &&(st==="all"||(st==="pend"&&!A[q.id])||(st==="fail"&&A[q.id]&&!A[q.id].ok)||(st==="ok"&&A[q.id]&&A[q.id].ok)));
   if($("#ford").value==="rnd") shuffle(l);
   S.qlist=l; S.qi=0; S.answered=null;
   renderStats(); renderQ();
 }
-for(const id of ["#fbank","#ftopic","#fexam","#fsrc","#fstat","#ford","#fart"]) $(id).addEventListener("change",()=>buildQueue());
+for(const id of ["#fbank","#ftopic","#fexam","#fsrc","#fdif","#fstat","#ford","#fart"]) $(id).addEventListener("change",()=>buildQueue());
 
 function renderStats(){
   const t=$("#ftopic").value,e=$("#fexam").value;
@@ -490,7 +492,7 @@ function renderQ(){
   }
   const q=S.qlist[S.qi]; const prev=Store.data.answers[q.id];
   box.innerHTML=`<div class="qcard">
-    <div class="qmeta"><span>${S.qi+1} / ${S.qlist.length}</span><span>${esc(q.ex)}${q.n&&q.n!=="?"?" · nº "+esc(q.n):""}</span><span>${esc(q.topic)}</span>${q.lvl?'<span class="b" title="Examen del turno de diversidad funcional intelectual (lectura fácil)">lectura fácil</span>':""}${q.prov?'<span class="b prov">provisional</span>':""}${prev?`<span>Último intento: ${prev.ok?"✔ acertada":"✘ fallada"}</span>`:""}</div>
+    <div class="qmeta"><span>${S.qi+1} / ${S.qlist.length}</span><span>${esc(q.ex)}${q.n&&q.n!=="?"?" · nº "+esc(q.n):""}</span><span>${esc(q.topic)}</span>${q.lvl?'<span class="b" title="Examen del turno de diversidad funcional intelectual (lectura fácil)">lectura fácil</span>':""}${q.ia?`<span class="b ia d${q.dif||2}" title="Pregunta creada por IA (Claude): no es de un examen oficial">🤖 IA · ${["","fácil","media","difícil"][q.dif||2]}</span>`:""}${q.prov?'<span class="b prov">provisional</span>':""}${prev?`<span>Último intento: ${prev.ok?"✔ acertada":"✘ fallada"}</span>`:""}</div>
     ${q.caso?`<details class="caso" open style="margin:6px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft)"><summary><b>Caso práctico</b></summary><div style="margin-top:6px">${esc(q.caso)}</div></details>`:""}
     <div class="qtext">${esc(q.q)}</div>
     <div id="opts">${q.o.map((o,i)=>`<button class="opt" data-l="${ABC[i]}"><span class="L">${ABC[i]})</span><span>${esc(o)}</span></button>`).join("")}</div>
@@ -500,7 +502,7 @@ function renderQ(){
   S.answered=null;
 }
 function srcHTML(q){
-  if(q.src==="claude") return `<b class="pr">Pregunta del Simulacro Sanidad GVA</b>: redactada por Claude sobre la normativa vigente y el temario oficial, con nivel de tribunal exigente.${q.prov?' <b class="du">Provisional: depende de una norma que puede cambiar antes del examen (compruébala en el DOGV).</b>':""}<div style="margin-top:6px">${esc(q.why||"")}</div>`;
+  if(q.src==="claude") return `<b class="pr">🤖 Pregunta hecha por IA (Claude)${q.b==="sim"?" · Simulacro Sanidad GVA":""}</b> · dificultad ${["","fácil","media","difícil"][q.dif||2]}: redactada sobre la normativa vigente y el temario oficial, pensando en lo que puede caer y con distractores trampa. No es una pregunta de examen oficial.${q.prov?' <b class="du">Provisional: depende de una norma que puede cambiar antes del examen (compruébala en el DOGV).</b>':""}<div style="margin-top:6px">${esc(q.why||"")}</div>`;
   if(q.src==="oficial") return `<b class="of">Respuesta oficial</b>: plantilla definitiva publicada por el tribunal. <span class="kbd">${esc(BANKNAME[q.b]||"")}</span>`;
   if(q.src==="libro") return `<b class="pr">Material del curso</b>: solución del propio libro o test (no es un examen oficial).`;
   if(q.dud) return `<b class="du">Respuesta propuesta y dudosa</b>: no había plantilla oficial y el texto del escaneo no es claro. Compruébala con la ley.`;
@@ -609,10 +611,12 @@ function showRanking(){
 }
 $("#bRank").addEventListener("click",()=>showRanking());
 $("#bRank2").addEventListener("click",()=>showRanking());
-function openBank(bk){ $("#fbank").value=bk; $("#fstat").value="pend"; $("#fart").checked=false; $("#ftopic").value="all"; $("#fexam").value="all"; $("#fsrc").value="all"; buildQueue(); showTab("q"); }
+function openBank(bk){ $("#fdif").value="all"; $("#fbank").value=bk; $("#fstat").value="pend"; $("#fart").checked=false; $("#ftopic").value="all"; $("#fexam").value="all"; $("#fsrc").value="all"; buildQueue(); showTab("q"); }
 $("#bSim").addEventListener("click",()=>openBank("sim"));
 $("#bReal").addEventListener("click",()=>openBank("real"));
 $("#nSim").textContent=QS.filter(q=>q.b==="sim").length;
+$("#nIA").textContent=QS.filter(q=>q.b==="ia").length;
+$("#bIA").addEventListener("click",()=>openBank("ia"));
 $("#nReal").textContent=QS.filter(q=>q.real).length;
 $("#bCal").addEventListener("click",()=>window.showCalendar&&window.showCalendar());
 $("#center").addEventListener("click",e=>{
@@ -658,7 +662,7 @@ function pickFrom(pool,temas,n){
   return out.slice(0,n);
 }
 function pickExam(src){
-  const pool=QS.filter(q=>q.o.length===4 && (src==="real"?q.real:src==="sim"?q.b==="sim":(q.real||q.b==="sim")));
+  const pool=QS.filter(q=>q.o.length===4 && (src==="real"?q.real:src==="sim"?q.ia:(q.real||q.ia)));
   const T=Object.keys(TEMAS).filter(inCat);
   const G=T.filter(t=>t[0]==="G"), N=T.filter(t=>t[0]==="N"), E=T.filter(t=>t[0]==="E"||t[0]==="M");
   return pickFrom(pool,G,4).concat(pickFrom(pool,N,4),shuffle(pickFrom(pool,E,52)));
@@ -684,7 +688,7 @@ function showOficiales(){
 }
 function startExam(src,ex){
   if(ex){ EX.qs=QS.filter(q=>q.real&&q.ex===ex).sort((a,b)=>(+a.n||0)-(+b.n||0)); EX.label=ex; }
-  else { EX.qs=pickExam(src); EX.label="Tipo GVA"+(src==="real"?" (oficiales)":src==="sim"?" (simulacro)":""); }
+  else { EX.qs=pickExam(src); EX.label="Tipo GVA"+(src==="real"?" (oficiales)":src==="sim"?" (🤖 IA)":""); }
   EX.n=EX.qs.length; EX.min=ex?Math.round(EX.n*1.25):75;
   EX.src=src; EX.done=false; EX.ans={}; EX.end=Date.now()+EX.min*60*1000;
   $("#center").innerHTML=`<div class="rank exam"><div class="timer"><span>⏱ <b id="exT">${EX.min}:00</b></span><span class="stats" id="exP">0 de ${EX.n} respondidas</span><button class="btn primary" id="exFin">Entregar y corregir</button></div>
